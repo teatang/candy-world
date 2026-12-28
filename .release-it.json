@@ -1,0 +1,26 @@
+{
+  "git": {
+    "commitMessage": "chore(release): v${version}",
+    "tagName": "v${version}",
+    "requireCleanWorkingDir": true,
+    "push": true
+  },
+  "github": {
+    "release": false
+  },
+  "npm": {
+    "publish": false
+  },
+  "hooks": {
+    "after:bump": "node scripts/sync-version.mjs ${version} && git add src-tauri/Cargo.toml src-tauri/tauri.conf.json"
+  },
+  "plugins": {
+    "@release-it/conventional-changelog": {
+      "preset": {
+        "name": "conventionalcommits"
+      },
+      "infile": "CHANGELOG.md",
+      "header": "# 更新日志 (CHANGELOG)\n\n本文件由 `release-it` 自动维护，记录 **Candy World（糖果世界）** 的全部版本变更。\n"
+    }
+  }
+}

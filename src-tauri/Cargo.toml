@@ -1,0 +1,49 @@
+[package]
+name = "candy-world"
+version = "0.1.0"
+description = "Candy World（糖果世界）— 基于 Rust Tauri 与 Sculta 无头 3D 建模引擎的 AI Agent 桌面应用"
+authors = ["Candy World Contributors"]
+license = "GPL-3.0-or-later"
+edition = "2021"
+rust-version = "1.82"
+
+[lib]
+name = "candy_world_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# Tauri v2 桌面运行时与官方插件
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+
+# Sculta 纯 Rust 无头 3D 多面体建模引擎（锁定 commit，保证可复现构建）
+sculta-core = { git = "https://github.com/wrong-nebula/sculta.git", rev = "6b63c235f32a2a57ebeb0b914f04cd6b4e669208" }
+sculta-lang = { git = "https://github.com/wrong-nebula/sculta.git", rev = "6b63c235f32a2a57ebeb0b914f04cd6b4e669208" }
+
+# 异步运行时与网络请求（使用 rustls-tls 避免跨平台 OpenSSL 依赖）
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "fs"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+
+# 序列化与错误处理
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+# 本地持久化（内嵌 SQLite，免系统依赖）
+rusqlite = { version = "0.32", features = ["bundled"] }
+
+# 操作系统安全钥匙串（API Key 安全存储）
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }
+
+# 工具库
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", features = ["serde"] }
+base64 = "0.22"
+tokio-util = "0.7"
+
+[dev-dependencies]
+tempfile = "3"

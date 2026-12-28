@@ -1,0 +1,91 @@
+name: Release Candy World
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-tauri:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # macOS ARM64 & x64 (dmg, app)
+          - platform: macos-latest
+            args: --target aarch64-apple-darwin --bundles dmg,app
+          - platform: macos-latest
+            args: --target x86_64-apple-darwin --bundles dmg,app
+          # Windows x64 & ARM64 (msi)
+          - platform: windows-latest
+            args: --target x86_64-pc-windows-msvc --bundles msi
+          - platform: windows-latest
+            args: --target aarch64-pc-windows-msvc --bundles msi
+          # Linux x64 & ARM64 (appimage, deb, rpm)
+          - platform: ubuntu-22.04
+            args: --target x86_64-unknown-linux-gnu --bundles appimage,deb,rpm
+          - platform: ubuntu-22.04-arm
+            args: --target aarch64-unknown-linux-gnu --bundles appimage,deb,rpm
+
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - name: 检出仓库代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Linux 桌面构建依赖
+        if: matrix.platform == 'ubuntu-22.04' || matrix.platform == 'ubuntu-22.04-arm'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libssl-dev \
+            libsecret-1-dev \
+            rpm
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装 Rust 工具链
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ startsWith(matrix.args, '--target aarch64-apple-darwin') && 'aarch64-apple-darwin' || startsWith(matrix.args, '--target x86_64-apple-darwin') && 'x86_64-apple-darwin' || startsWith(matrix.args, '--target x86_64-pc-windows-msvc') && 'x86_64-pc-windows-msvc' || startsWith(matrix.args, '--target aarch64-pc-windows-msvc') && 'aarch64-pc-windows-msvc' || startsWith(matrix.args, '--target aarch64-unknown-linux-gnu') && 'aarch64-unknown-linux-gnu' || 'x86_64-unknown-linux-gnu' }}
+
+      - name: 安装前端依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 运行前端类型检查与单元测试
+        run: |
+          pnpm typecheck
+          pnpm test
+
+      - name: 运行后端 Rust 单元测试
+        if: matrix.platform != 'ubuntu-22.04-arm'
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: 构建并上传 Tauri 安装包
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: 'Candy World v__VERSION__'
+          releaseBody: 'Candy World（糖果世界）跨平台安装包（Windows MSI、macOS DMG/APP、Linux AppImage/DEB/RPM）。'
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}
