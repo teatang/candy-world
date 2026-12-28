@@ -3,6 +3,12 @@
 本文件由 `release-it` 自动维护，记录 **Candy World（糖果世界）** 的全部版本变更。
 
 
+## [0.2.1](https://github.com/teatang/candy-world/compare/v0.2.0...v0.2.1) (2026-12-28)
+
+### Bug Fixes
+
+* remove keyring ([94d7c19](https://github.com/teatang/candy-world/commit/94d7c198096c4933f1b263a786435a1814631ac8))
+
 ## 0.2.0 (2026-12-28)
 
 ### Features
