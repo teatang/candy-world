@@ -49,13 +49,7 @@
     "macOS": {
       "minimumSystemVersion": "10.15"
     },
-    "linux": {
-      "deb": {
-        "depends": [
-          "libsecret-1-0"
-        ]
-      }
-    },
+    "linux": {},
     "windows": {
       "wix": {
         "language": "zh-CN"

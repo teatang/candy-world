@@ -5,7 +5,6 @@ pub mod agent;
 pub mod commands;
 pub mod db;
 pub mod error;
-pub mod keyring_store;
 pub mod llm;
 pub mod models;
 pub mod sculta_engine;

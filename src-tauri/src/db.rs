@@ -1,5 +1,6 @@
-//! SQLite 本地持久化层：管理项目、对话记录、模型版本快照、LLM 平台配置与全局 Agent 设置。
-//! 所有 API Key 均不写入 SQLite，仅保存配置元数据，密钥由 `keyring_store` 管理。
+//! SQLite 本地持久化层：管理项目、对话记录、模型版本快照、LLM 平台配置（含本地存储的 API Key）与全局 Agent 设置。
+//! 为避免 macOS 未签名/开发构建频繁弹出系统钥匙串授权提示，API Key 直接存储在应用数据目录的 SQLite 中，
+//! 且在查询配置列表时不返回明文 Key，仅返回 `has_api_key` 布尔标记。
 
 use crate::error::{AppError, AppResult};
 use crate::models::{
@@ -95,6 +96,7 @@ impl Database {
                 max_tokens INTEGER NOT NULL DEFAULT 4096,
                 supports_vision INTEGER NOT NULL DEFAULT 0,
                 is_default INTEGER NOT NULL DEFAULT 0,
+                api_key TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
             );
@@ -108,6 +110,24 @@ impl Database {
             CREATE INDEX IF NOT EXISTS idx_versions_project ON versions(project_id, version_number DESC);
             "#,
         )?;
+        // 兼容升级旧版数据库：若 llm_providers 尚无 api_key 列，则安全补齐
+        Self::ensure_llm_api_key_column(&conn)?;
+        Ok(())
+    }
+
+    /// 检查并迁移旧版 llm_providers 表，确保存在 api_key 列
+    fn ensure_llm_api_key_column(conn: &Connection) -> AppResult<()> {
+        let mut stmt = conn.prepare("PRAGMA table_info(llm_providers)")?;
+        let has_col = stmt
+            .query_map([], |row| row.get::<_, String>(1))?
+            .filter_map(Result::ok)
+            .any(|name| name == "api_key");
+        if !has_col {
+            conn.execute(
+                "ALTER TABLE llm_providers ADD COLUMN api_key TEXT NOT NULL DEFAULT ''",
+                [],
+            )?;
+        }
         Ok(())
     }
 
@@ -574,28 +594,30 @@ impl Database {
         self.get_llm_provider(&provider_id)
     }
 
-    /// 列出全部 LLM 配置（默认项优先，其余按更新时间倒序）
+    /// 列出全部 LLM 配置（默认项优先，其余按更新时间倒序；不返回明文 API Key）
     pub fn list_llm_providers(&self) -> AppResult<Vec<LlmProviderConfig>> {
         let conn = self
             .conn
             .lock()
             .map_err(|_| AppError::Internal("数据库锁异常".to_string()))?;
         let mut stmt = conn.prepare(
-            "SELECT id, name, protocol, base_url, model, temperature, max_tokens, supports_vision, is_default, created_at, updated_at
+            "SELECT id, name, protocol, base_url, model, temperature, max_tokens, supports_vision, is_default, created_at, updated_at,
+                    LENGTH(TRIM(api_key)) > 0
              FROM llm_providers ORDER BY is_default DESC, updated_at DESC",
         )?;
         let rows = stmt.query_map([], map_provider_row)?;
         rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
     }
 
-    /// 获取单个 LLM 配置
+    /// 获取单个 LLM 配置（不返回明文 API Key）
     pub fn get_llm_provider(&self, id: &str) -> AppResult<LlmProviderConfig> {
         let conn = self
             .conn
             .lock()
             .map_err(|_| AppError::Internal("数据库锁异常".to_string()))?;
         conn.query_row(
-            "SELECT id, name, protocol, base_url, model, temperature, max_tokens, supports_vision, is_default, created_at, updated_at
+            "SELECT id, name, protocol, base_url, model, temperature, max_tokens, supports_vision, is_default, created_at, updated_at,
+                    LENGTH(TRIM(api_key)) > 0
              FROM llm_providers WHERE id = ?1",
             params![id],
             map_provider_row,
@@ -604,20 +626,53 @@ impl Database {
         .ok_or_else(|| AppError::NotFound(format!("LLM 配置 {id}")))
     }
 
-    /// 获取默认 LLM 配置
+    /// 获取默认 LLM 配置（不返回明文 API Key）
     pub fn get_default_llm_provider(&self) -> AppResult<Option<LlmProviderConfig>> {
         let conn = self
             .conn
             .lock()
             .map_err(|_| AppError::Internal("数据库锁异常".to_string()))?;
         conn.query_row(
-            "SELECT id, name, protocol, base_url, model, temperature, max_tokens, supports_vision, is_default, created_at, updated_at
+            "SELECT id, name, protocol, base_url, model, temperature, max_tokens, supports_vision, is_default, created_at, updated_at,
+                    LENGTH(TRIM(api_key)) > 0
              FROM llm_providers ORDER BY is_default DESC, updated_at DESC LIMIT 1",
             [],
             map_provider_row,
         )
         .optional()
         .map_err(Into::into)
+    }
+
+    /// 保存或清空指定 LLM 配置的本地 API Key
+    pub fn set_llm_provider_api_key(&self, id: &str, api_key: &str) -> AppResult<()> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| AppError::Internal("数据库锁异常".to_string()))?;
+        let changed = conn.execute(
+            "UPDATE llm_providers SET api_key = ?1 WHERE id = ?2",
+            params![api_key.trim(), id],
+        )?;
+        if changed == 0 {
+            return Err(AppError::NotFound(format!("LLM 配置 {id}")));
+        }
+        Ok(())
+    }
+
+    /// 读取指定 LLM 配置的本地 API Key（未配置或为空则返回 Ok(None)）
+    pub fn get_llm_provider_api_key(&self, id: &str) -> AppResult<Option<String>> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| AppError::Internal("数据库锁异常".to_string()))?;
+        let raw: Option<String> = conn
+            .query_row(
+                "SELECT api_key FROM llm_providers WHERE id = ?1",
+                params![id],
+                |row| row.get(0),
+            )
+            .optional()?;
+        Ok(raw.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()))
     }
 
     /// 删除指定 LLM 配置
@@ -701,6 +756,7 @@ fn map_provider_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<LlmProviderConf
     let max_tokens_i64: i64 = row.get(6)?;
     let supports_vision: i32 = row.get(7)?;
     let is_default: i32 = row.get(8)?;
+    let has_api_key: i32 = row.get(11)?;
     Ok(LlmProviderConfig {
         id: row.get(0)?,
         name: row.get(1)?,
@@ -711,7 +767,7 @@ fn map_provider_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<LlmProviderConf
         max_tokens: max_tokens_i64.max(128) as u32,
         supports_vision: supports_vision != 0,
         is_default: is_default != 0,
-        has_api_key: false,
+        has_api_key: has_api_key != 0,
         created_at: row.get(9)?,
         updated_at: row.get(10)?,
     })
@@ -819,6 +875,57 @@ mod tests {
 
         let p1_after = db.get_llm_provider(&p1.id).expect("重新读取 p1 失败");
         assert!(!p1_after.is_default, "设置新默认后旧默认应被取消");
+        assert!(!p1_after.has_api_key);
+
+        db.set_llm_provider_api_key(&p1.id, "  sk-test-123  ")
+            .expect("保存本地 API Key 失败");
+        assert!(
+            db.get_llm_provider(&p1.id)
+                .expect("读取 p1 失败")
+                .has_api_key
+        );
+        assert_eq!(
+            db.get_llm_provider_api_key(&p1.id)
+                .expect("读取 API Key 失败")
+                .as_deref(),
+            Some("sk-test-123")
+        );
+
+        db.set_llm_provider_api_key(&p1.id, "")
+            .expect("清空本地 API Key 失败");
+        assert!(
+            !db.get_llm_provider(&p1.id)
+                .expect("读取 p1 失败")
+                .has_api_key
+        );
+        assert_eq!(
+            db.get_llm_provider_api_key(&p1.id)
+                .expect("读取 API Key 失败"),
+            None
+        );
+    }
+
+    #[test]
+    fn migrate_legacy_llm_providers_table_adds_api_key_column() {
+        let conn = Connection::open_in_memory().expect("打开内存库失败");
+        conn.execute_batch(
+            "CREATE TABLE llm_providers (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                protocol TEXT NOT NULL,
+                base_url TEXT NOT NULL,
+                model TEXT NOT NULL,
+                temperature REAL NOT NULL DEFAULT 0.2,
+                max_tokens INTEGER NOT NULL DEFAULT 4096,
+                supports_vision INTEGER NOT NULL DEFAULT 0,
+                is_default INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );",
+        )
+        .expect("创建旧表失败");
+        Database::ensure_llm_api_key_column(&conn).expect("迁移应成功");
+        Database::ensure_llm_api_key_column(&conn).expect("重复迁移应幂等成功");
     }
 
     #[test]

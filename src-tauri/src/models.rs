@@ -152,7 +152,7 @@ pub enum LlmProtocol {
     Gemini,
 }
 
-/// LLM 平台配置项（API Key 单独存储于系统钥匙串，不在此结构体明文返回）
+/// LLM 平台配置项（API Key 仅保存在本地 SQLite，不在此结构体中明文返回）
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct LlmProviderConfig {
@@ -173,7 +173,7 @@ pub struct LlmProviderConfig {
     pub supports_vision: bool,
     /// 是否为当前默认模型配置
     pub is_default: bool,
-    /// 是否已在系统钥匙串中配置 API Key（本地模型如 Ollama 可留空）
+    /// 是否已在本地数据库中配置 API Key（本地模型如 Ollama 可留空）
     pub has_api_key: bool,
     pub created_at: String,
     pub updated_at: String,
@@ -192,7 +192,7 @@ pub struct UpsertLlmProviderInput {
     pub max_tokens: u32,
     pub supports_vision: bool,
     pub is_default: bool,
-    /// 新传入的 API Key；编辑时若为 None 则保留原有钥匙串值；若为空字符串则删除
+    /// 新传入的 API Key；编辑时若为 None 则保留原有本地存储值；若为空字符串则清空
     pub api_key: Option<String>,
 }
 

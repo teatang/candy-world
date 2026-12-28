@@ -16,7 +16,7 @@
   - OpenAI 兼容协议（覆盖 OpenAI、DeepSeek、通义千问 DashScope、智谱 GLM、Moonshot Kimi、硅基流动、Ollama / LM Studio 本地模型及任意自定义 Base URL）
   - Anthropic Claude Messages API
   - Google Gemini API
-  - API Key 通过系统安全钥匙串（`keyring`：macOS Keychain / Windows Credential Manager / Linux Secret Service）存储，绝不以明文写入 SQLite 或日志。
+  - API Key 存储在本地应用数据目录的 SQLite 数据库中（仅向前端返回 `hasApiKey` 状态，不回传明文），避免 macOS 未签名或开发构建频繁弹出系统钥匙串授权提示。
 - **TresJS 实时 3D 预览**：基于 `@tresjs/core`、`@tresjs/cientos` 与 Three.js 实时加载 GLB，支持轨道缩放、网格开关、线框模式、自动旋转、三套光照预设（糖果 / 影棚 / 夜幕）、视角重置与实时几何指标 HUD。
 - **常用 3D 格式导出**：支持一键导出为 **`GLB`、`GLTF`、`STL`、`3MF`、`OBJ`、`PLY`、`STEP`**。
 - **美观的 Candy World 主题 UI**：采用 Vue 3.5 + TypeScript + `vue-router` + `pinia` + `shadcn-vue` 风格组件（`reka-ui`）+ Tailwind CSS v4，支持日间（奶油白）/ 夜间（深空曜紫）/ 跟随系统三态切换，以及中英文（`zh-CN` / `en-US`）即时国际化。
@@ -50,9 +50,8 @@ candy-world/
     └── src/
         ├── agent.rs                # 闭环 AI Agent 编排器
         ├── commands.rs             # Tauri IPC 命令处理器
-        ├── db.rs                   # SQLite 本地持久化层
+        ├── db.rs                   # SQLite 本地持久化层（含本地 API Key 存储与旧库迁移）
         ├── error.rs                # 统一错误类型
-        ├── keyring_store.rs        # 操作系统钥匙串封装
         ├── llm.rs                  # OpenAI 兼容 / Anthropic / Gemini 协议适配器
         ├── models.rs               # 前后端共享领域结构体
         ├── sculta_engine.rs        # Sculta 建模、指标汇总、多格式导出与 PNG 渲染
@@ -63,7 +62,7 @@ candy-world/
 
 - **Node.js** `>= 22` 与 **pnpm** `>= 10`
 - **Rust** `>= 1.82`（推荐 latest stable）
-- **Linux 额外依赖**：`libwebkit2gtk-4.1-dev`、`libappindicator3-dev`、`librsvg2-dev`、`patchelf`、`libssl-dev`、`libsecret-1-dev`、`rpm`（构建 RPM 包时需要）
+- **Linux 额外依赖**：`libwebkit2gtk-4.1-dev`、`libappindicator3-dev`、`librsvg2-dev`、`patchelf`、`libssl-dev`、`rpm`（构建 RPM 包时需要）
 
 ## 🛠 常用 Makefile 指令
 

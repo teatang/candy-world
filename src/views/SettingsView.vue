@@ -108,7 +108,7 @@ async function submitProvider(): Promise<void> {
     ...form,
     temperature: Number(form.temperature),
     maxTokens: Number(form.maxTokens),
-    // 编辑时若 API Key 输入为空，传 undefined 以保留原有钥匙串值
+    // 编辑时若 API Key 输入为空，传 undefined 以保留本地已保存的密钥
     apiKey: editingId.value && !form.apiKey?.trim() ? undefined : form.apiKey,
   }
   await settingsStore.saveProvider(payload)

@@ -3,7 +3,6 @@
 use crate::agent::run_modeling_agent;
 use crate::db::Database;
 use crate::error::{AppError, AppResult};
-use crate::keyring_store;
 use crate::llm::{test_connection, LlmMessage};
 use crate::models::{
     AgentSettings, AgentStreamEvent, EvalResultPayload, LlmProviderConfig, MessageRole,
@@ -52,12 +51,6 @@ impl AppState {
     fn remove_glb_file(&self, rel_path: &str) {
         let full_path = self.data_dir.join(rel_path);
         let _ = std::fs::remove_file(full_path);
-    }
-
-    /// 为 LLM 配置补充系统钥匙串中的密钥存在标记
-    fn attach_key_status(&self, mut config: LlmProviderConfig) -> LlmProviderConfig {
-        config.has_api_key = keyring_store::has_api_key(&config.id);
-        config
     }
 }
 
@@ -284,7 +277,7 @@ pub async fn send_agent_prompt(
             AppError::Validation("请先在“设置”中配置至少一个 LLM 模型平台".to_string())
         })?,
     };
-    let api_key = keyring_store::get_api_key(&provider.id)?;
+    let api_key = state.db.get_llm_provider_api_key(&provider.id)?;
 
     // 将历史对话转换为 LLM 上下文（保留最近 12 条，控制 Token 开销）
     let history_records = state.db.list_messages(&project_id)?;
@@ -456,17 +449,13 @@ pub struct EvalResultPayloadOrMessage {
 
 // ====================== LLM 配置与设置命令 ======================
 
-/// 列出全部 LLM 平台配置（含钥匙串配置状态）
+/// 列出全部 LLM 平台配置（含本地密钥配置状态）
 #[tauri::command]
 pub fn list_llm_providers(state: State<'_, AppState>) -> AppResult<Vec<LlmProviderConfig>> {
-    let list = state.db.list_llm_providers()?;
-    Ok(list
-        .into_iter()
-        .map(|p| state.attach_key_status(p))
-        .collect())
+    state.db.list_llm_providers()
 }
 
-/// 新建或更新 LLM 平台配置（API Key 自动写入系统钥匙串）
+/// 新建或更新 LLM 平台配置（API Key 保存于本地 SQLite 数据库）
 #[tauri::command]
 pub fn upsert_llm_provider(
     state: State<'_, AppState>,
@@ -485,23 +474,17 @@ pub fn upsert_llm_provider(
     )?;
 
     if let Some(key_opt) = input.api_key {
-        let trimmed = key_opt.trim();
-        if trimmed.is_empty() {
-            let _ = keyring_store::delete_api_key(&saved.id);
-        } else {
-            keyring_store::set_api_key(&saved.id, trimmed)?;
-        }
+        state.db.set_llm_provider_api_key(&saved.id, &key_opt)?;
+        return state.db.get_llm_provider(&saved.id);
     }
 
-    Ok(state.attach_key_status(saved))
+    Ok(saved)
 }
 
-/// 删除指定 LLM 平台配置及其钥匙串中的密钥
+/// 删除指定 LLM 平台配置及其本地保存的密钥
 #[tauri::command]
 pub fn delete_llm_provider(state: State<'_, AppState>, provider_id: String) -> AppResult<()> {
-    state.db.delete_llm_provider(&provider_id)?;
-    let _ = keyring_store::delete_api_key(&provider_id);
-    Ok(())
+    state.db.delete_llm_provider(&provider_id)
 }
 
 /// 测试 LLM 平台配置连通性
@@ -511,7 +494,7 @@ pub async fn test_llm_provider(
     provider_id: String,
 ) -> AppResult<String> {
     let config = state.db.get_llm_provider(&provider_id)?;
-    let api_key = keyring_store::get_api_key(&provider_id)?;
+    let api_key = state.db.get_llm_provider_api_key(&provider_id)?;
     test_connection(&config, api_key.as_deref()).await
 }
 

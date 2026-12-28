@@ -59,7 +59,6 @@ jobs:
             librsvg2-dev \
             patchelf \
             libssl-dev \
-            libsecret-1-dev \
             rpm
 
       - name: 安装 pnpm

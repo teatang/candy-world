@@ -30,10 +30,6 @@ pub enum AppError {
     #[error("数据库错误: {0}")]
     Database(#[from] rusqlite::Error),
 
-    /// 系统钥匙串访问错误
-    #[error("密钥存储错误: {0}")]
-    Keyring(String),
-
     /// 文件 IO 错误
     #[error("文件读写错误: {0}")]
     Io(#[from] std::io::Error),

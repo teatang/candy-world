@@ -36,9 +36,6 @@ thiserror = "2"
 # 本地持久化（内嵌 SQLite，免系统依赖）
 rusqlite = { version = "0.32", features = ["bundled"] }
 
-# 操作系统安全钥匙串（API Key 安全存储）
-keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }
-
 # 工具库
 uuid = { version = "1", features = ["v4"] }
 chrono = { version = "0.4", features = ["serde"] }
