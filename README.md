@@ -100,11 +100,12 @@ candy-world/
 "targets": ["msi", "dmg", "app", "appimage", "deb", "rpm"]
 ```
 
-通过推送 `v*` 标签（建议使用 `make release` 由 `release-it` 自动完成版本号同步、`CHANGELOG.md` 生成与打标），GitHub Actions 工作流（[`.github/workflows/release.yml`](./.github/workflows/release.yml)）会自动构建并上传以下 6 个平台/架构的安装包：
+通过推送 `v*` 标签（建议使用 `make release` 由 `release-it` 自动完成版本号同步、`CHANGELOG.md` 生成与打标），GitHub Actions 工作流（[`.github/workflows/release.yml`](./.github/workflows/release.yml)）会自动构建、统一重命名并上传以下 6 个平台/架构的安装包：
 
-- **macOS**：`aarch64-apple-darwin` (ARM64)、`x86_64-apple-darwin` (x64) — `dmg` / `app`
+- **统一命名格式**：`Candy World_<版本号>_<平台>_<cpu架构>.<扩展名>`（由 [scripts/rename-release-assets.mjs](./scripts/rename-release-assets.mjs) 处理，例如 `Candy World_0.2.0_macos_arm64.dmg`、`Candy World_0.2.0_windows_x64.msi`、`Candy World_0.2.0_linux_x64.AppImage`）
+- **macOS**：`aarch64-apple-darwin` (ARM64)、`x86_64-apple-darwin` (x64) — `dmg` / `app.tar.gz`
 - **Windows**：`x86_64-pc-windows-msvc` (x64)、`aarch64-pc-windows-msvc` (ARM64) — `msi`
-- **Linux**：`x86_64-unknown-linux-gnu` (x64)、`aarch64-unknown-linux-gnu` (ARM64) — `appimage` / `deb` / `rpm`
+- **Linux**：`x86_64-unknown-linux-gnu` (x64)、`aarch64-unknown-linux-gnu` (ARM64) — `AppImage` / `deb` / `rpm`
 
 ## ⚙️ LLM 配置指南
 
