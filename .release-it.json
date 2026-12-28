@@ -19,6 +19,7 @@
       "preset": {
         "name": "conventionalcommits"
       },
+      "ignoreRecommendedBump": true,
       "infile": "CHANGELOG.md",
       "header": "# 更新日志 (CHANGELOG)\n\n本文件由 `release-it` 自动维护，记录 **Candy World（糖果世界）** 的全部版本变更。\n"
     }

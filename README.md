@@ -83,7 +83,7 @@ candy-world/
 | `make fmt` / `make fmt-check` | 格式化或检查 Rust 代码格式 |
 | `make sync-version` | 手动同步 `package.json`、`Cargo.toml`、`tauri.conf.json` 版本号 |
 | `make release-dry` | 预演 `release-it` 发布流程 |
-| `make release` | 执行 `release-it` 正式发布（更新版本、CHANGELOG 与 git tag） |
+| `make release` | 执行 `release-it` 正式发布（交互选择 `patch` / `minor` / `major` 版本，同步更新版本号、`CHANGELOG.md` 与 git tag） |
 | `make build-msi` | 构建 Windows `.msi` 安装包 |
 | `make build-dmg` | 构建 macOS `.dmg` 镜像 |
 | `make build-app` | 构建 macOS `.app` 应用包 |
