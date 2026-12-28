@@ -12,7 +12,7 @@
     "publish": false
   },
   "hooks": {
-    "after:bump": "node scripts/sync-version.mjs ${version} && git add src-tauri/Cargo.toml src-tauri/tauri.conf.json"
+    "after:bump": "node scripts/sync-version.mjs ${version} && git add src-tauri/Cargo.toml src-tauri/Cargo.lock src-tauri/tauri.conf.json"
   },
   "plugins": {
     "@release-it/conventional-changelog": {
