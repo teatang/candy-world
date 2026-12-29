@@ -7,6 +7,10 @@
 [![Vue 3](https://img.shields.io/badge/Vue-3.5-42b883.svg)](https://vuejs.org/)
 [![Sculta](https://img.shields.io/badge/Engine-Sculta-ff6b9d.svg)](https://github.com/wrong-nebula/sculta)
 
+## 📸 界面预览
+
+![Candy World 生成 iPhone 4 3D 模型效果图](./images/iphone4.jpg)
+
 ## ✨ 核心特性
 
 - **进程内 Sculta 3D 建模引擎**：直接集成纯 Rust 编写的 `sculta-core` 与 `sculta-lang`（锁定 commit，零 Blender 依赖、零 GPU 要求），原生支持声明式 **Sculta-Pipe** 建模语法、严格水密流形校验、CSG 布尔运算与参数化特征。
