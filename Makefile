@@ -66,7 +66,7 @@ fmt: ## 格式化 Rust 代码
 fmt-check: ## 检查 Rust 代码格式
 	$(CARGO) fmt --manifest-path src-tauri/Cargo.toml -- --check
 
-sync-version: ## 将 package.json 版本同步到 Cargo.toml 与 tauri.conf.json
+sync-version: ## 将 package.json 版本同步到 Cargo.toml、Cargo.lock 与 tauri.conf.json
 	$(PNPM) sync-version
 
 release-dry: ## 预演 release-it 发布流程（不提交不打标）

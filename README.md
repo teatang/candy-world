@@ -29,7 +29,7 @@
 candy-world/
 ├── .github/workflows/release.yml   # Win / Mac / Linux × x64 / arm64 构建发布矩阵
 ├── .release-it.json                # release-it 语义化发布配置
-├── scripts/sync-version.mjs        # 自动同步 package.json / Cargo.toml / tauri.conf.json 版本号
+├── scripts/sync-version.mjs        # 自动同步 package.json / Cargo.toml / Cargo.lock / tauri.conf.json 版本号
 ├── Makefile                        # 前后端统一管理指令
 ├── LICENSE                         # GPL-3.0-or-later（与 Sculta 协议完全兼容）
 ├── src/                            # 前端 Vue 3 + TypeScript + TresJS + Tailwind v4
