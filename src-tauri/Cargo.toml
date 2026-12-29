@@ -1,6 +1,6 @@
 [package]
 name = "candy-world"
-version = "0.2.3"
+version = "0.2.4"
 description = "Candy World（糖果世界）— 基于 Rust Tauri 与 Sculta 无头 3D 建模引擎的 AI Agent 桌面应用"
 authors = ["Candy World Contributors"]
 license = "GPL-3.0-or-later"
